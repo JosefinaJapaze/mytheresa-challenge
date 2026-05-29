@@ -8,35 +8,39 @@ import (
 )
 
 type Response struct {
-	Products []Product `json:"products"`
+	Products []ProductResponseItem `json:"products"`
 }
 
-type Product struct {
+type ProductResponseItem struct {
 	Code  string  `json:"code"`
 	Price float64 `json:"price"`
 }
 
-type CatalogHandler struct {
-	repo *models.ProductsRepository
+type ProductLister interface {
+	GetAllProducts() ([]models.Product, error)
 }
 
-func NewCatalogHandler(r *models.ProductsRepository) *CatalogHandler {
+type CatalogHandler struct {
+	productLister ProductLister
+}
+
+func NewCatalogHandler(productLister ProductLister) *CatalogHandler {
 	return &CatalogHandler{
-		repo: r,
+		productLister: productLister,
 	}
 }
 
 func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
-	res, err := h.repo.GetAllProducts()
+	res, err := h.productLister.GetAllProducts()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	// Map response
-	products := make([]Product, len(res))
+	products := make([]ProductResponseItem, len(res))
 	for i, p := range res {
-		products[i] = Product{
+		products[i] = ProductResponseItem{
 			Code:  p.Code,
 			Price: p.Price.InexactFloat64(),
 		}
