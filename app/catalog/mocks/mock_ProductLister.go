@@ -37,31 +37,37 @@ func (_m *MockProductLister) EXPECT() *MockProductLister_Expecter {
 }
 
 // GetAllProducts provides a mock function for the type MockProductLister
-func (_mock *MockProductLister) GetAllProducts() ([]models.Product, error) {
-	ret := _mock.Called()
+func (_mock *MockProductLister) GetAllProducts(limit int, offset int) ([]models.Product, int64, error) {
+	ret := _mock.Called(limit, offset)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetAllProducts")
 	}
 
 	var r0 []models.Product
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func() ([]models.Product, error)); ok {
-		return returnFunc()
+	var r1 int64
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(int, int) ([]models.Product, int64, error)); ok {
+		return returnFunc(limit, offset)
 	}
-	if returnFunc, ok := ret.Get(0).(func() []models.Product); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(int, int) []models.Product); ok {
+		r0 = returnFunc(limit, offset)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]models.Product)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func() error); ok {
-		r1 = returnFunc()
+	if returnFunc, ok := ret.Get(1).(func(int, int) int64); ok {
+		r1 = returnFunc(limit, offset)
 	} else {
-		r1 = ret.Error(1)
+		r1 = ret.Get(1).(int64)
 	}
-	return r0, r1
+	if returnFunc, ok := ret.Get(2).(func(int, int) error); ok {
+		r2 = returnFunc(limit, offset)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
 }
 
 // MockProductLister_GetAllProducts_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetAllProducts'
@@ -70,23 +76,36 @@ type MockProductLister_GetAllProducts_Call struct {
 }
 
 // GetAllProducts is a helper method to define mock.On call
-func (_e *MockProductLister_Expecter) GetAllProducts() *MockProductLister_GetAllProducts_Call {
-	return &MockProductLister_GetAllProducts_Call{Call: _e.mock.On("GetAllProducts")}
+//   - limit int
+//   - offset int
+func (_e *MockProductLister_Expecter) GetAllProducts(limit interface{}, offset interface{}) *MockProductLister_GetAllProducts_Call {
+	return &MockProductLister_GetAllProducts_Call{Call: _e.mock.On("GetAllProducts", limit, offset)}
 }
 
-func (_c *MockProductLister_GetAllProducts_Call) Run(run func()) *MockProductLister_GetAllProducts_Call {
+func (_c *MockProductLister_GetAllProducts_Call) Run(run func(limit int, offset int)) *MockProductLister_GetAllProducts_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 int
+		if args[0] != nil {
+			arg0 = args[0].(int)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		run(
+			arg0,
+			arg1,
+		)
 	})
 	return _c
 }
 
-func (_c *MockProductLister_GetAllProducts_Call) Return(products []models.Product, err error) *MockProductLister_GetAllProducts_Call {
-	_c.Call.Return(products, err)
+func (_c *MockProductLister_GetAllProducts_Call) Return(products []models.Product, n int64, err error) *MockProductLister_GetAllProducts_Call {
+	_c.Call.Return(products, n, err)
 	return _c
 }
 
-func (_c *MockProductLister_GetAllProducts_Call) RunAndReturn(run func() ([]models.Product, error)) *MockProductLister_GetAllProducts_Call {
+func (_c *MockProductLister_GetAllProducts_Call) RunAndReturn(run func(limit int, offset int) ([]models.Product, int64, error)) *MockProductLister_GetAllProducts_Call {
 	_c.Call.Return(run)
 	return _c
 }

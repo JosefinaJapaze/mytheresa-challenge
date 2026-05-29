@@ -2,13 +2,17 @@ package catalog
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
+	"net/url"
+	"strconv"
 
 	"github.com/mytheresa/go-hiring-challenge/models"
 )
 
 type Response struct {
 	Products []ProductResponseItem `json:"products"`
+	Total    int64                 `json:"total"`
 }
 
 type ProductResponseItem struct {
@@ -18,7 +22,7 @@ type ProductResponseItem struct {
 }
 
 type ProductLister interface {
-	GetAllProducts() ([]models.Product, error)
+	GetAllProducts(limit int, offset int) ([]models.Product, int64, error)
 }
 
 type CatalogHandler struct {
@@ -32,7 +36,13 @@ func NewCatalogHandler(productLister ProductLister) *CatalogHandler {
 }
 
 func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
-	res, err := h.productLister.GetAllProducts()
+	limit, offset, err := parsePagination(r.URL.Query())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	res, total, err := h.productLister.GetAllProducts(limit, offset)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -53,10 +63,41 @@ func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 
 	response := Response{
 		Products: products,
+		Total:    total,
 	}
 
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+}
+
+func parsePagination(query url.Values) (limit int, offset int, err error) {
+	limit = 10
+	if limitStr := query.Get("limit"); limitStr != "" {
+		limit, err = strconv.Atoi(limitStr)
+		if err != nil {
+			return 0, 0, errors.New("invalid limit")
+		}
+	}
+
+	offset = 0
+	if offsetStr := query.Get("offset"); offsetStr != "" {
+		offset, err = strconv.Atoi(offsetStr)
+		if err != nil {
+			return 0, 0, errors.New("invalid offset")
+		}
+	}
+
+	if offset < 0 {
+		return 0, 0, errors.New("offset must be greater than 0")
+	}
+
+	if limit == 0 {
+		limit = 10
+	} else if limit < 1 || limit > 100 {
+		return 0, 0, errors.New("limit must be between 1 and 100")
+	}
+
+	return limit, offset, nil
 }
