@@ -12,8 +12,9 @@ type Response struct {
 }
 
 type ProductResponseItem struct {
-	Code  string  `json:"code"`
-	Price float64 `json:"price"`
+	Code     string  `json:"code"`
+	Price    float64 `json:"price"`
+	Category string  `json:"category"`
 }
 
 type ProductLister interface {
@@ -41,8 +42,9 @@ func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	products := make([]ProductResponseItem, len(res))
 	for i, p := range res {
 		products[i] = ProductResponseItem{
-			Code:  p.Code,
-			Price: p.Price.InexactFloat64(),
+			Code:     p.Code,
+			Price:    p.Price.InexactFloat64(),
+			Category: p.Category.Code,
 		}
 	}
 
