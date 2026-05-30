@@ -115,3 +115,28 @@ func (_c *MockProductLister_GetAllProducts_Call) RunAndReturn(run func(limit int
 	_c.Call.Return(run)
 	return _c
 }
+
+func (_mock *MockProductLister) GetProductByCode(code string) (models.Product, error) {
+	ret := _mock.Called(code)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetProductByCode")
+	}
+
+	var r0 models.Product
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(string) (models.Product, error)); ok {
+		return returnFunc(code)
+	}
+	if returnFunc, ok := ret.Get(0).(func(string) models.Product); ok {
+		r0 = returnFunc(code)
+	} else {
+		r0 = ret.Get(0).(models.Product)
+	}
+	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
+		r1 = returnFunc(code)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}

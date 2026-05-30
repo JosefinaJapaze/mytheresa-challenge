@@ -21,8 +21,22 @@ type ProductResponseItem struct {
 	Category string  `json:"category"`
 }
 
+type ProductDetailResponse struct {
+	Code     string                `json:"code"`
+	Price    float64               `json:"price"`
+	Category string                `json:"category"`
+	Variants []VariantResponseItem `json:"variants"`
+}
+
+type VariantResponseItem struct {
+	Name  string  `json:"name"`
+	SKU   string  `json:"sku"`
+	Price float64 `json:"price"`
+}
+
 type ProductLister interface {
 	GetAllProducts(limit int, offset int, filter models.ProductFilter) ([]models.Product, int64, error)
+	GetProductByCode(code string) (models.Product, error)
 }
 
 type CatalogHandler struct {
@@ -70,6 +84,47 @@ func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	response := Response{
 		Products: products,
 		Total:    total,
+	}
+
+	if err := json.NewEncoder(w).Encode(response); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+
+func (h *CatalogHandler) HandleGetByCode(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	if code == "" {
+		http.Error(w, "product code is required", http.StatusBadRequest)
+		return
+	}
+
+	product, err := h.productLister.GetProductByCode(code)
+	if err != nil {
+		if errors.Is(err, models.ErrProductNotFound) {
+			http.Error(w, "product not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	variants := make([]VariantResponseItem, len(product.Variants))
+	for i, v := range product.Variants {
+		variants[i] = VariantResponseItem{
+			Name:  v.Name,
+			SKU:   v.SKU,
+			Price: v.EffectivePrice(product.Price),
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+
+	response := ProductDetailResponse{
+		Code:     product.Code,
+		Price:    product.Price.InexactFloat64(),
+		Category: product.Category.Code,
+		Variants: variants,
 	}
 
 	if err := json.NewEncoder(w).Encode(response); err != nil {

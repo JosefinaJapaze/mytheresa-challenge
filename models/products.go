@@ -1,8 +1,6 @@
 package models
 
-import (
-	"github.com/shopspring/decimal"
-)
+import "github.com/shopspring/decimal"
 
 // Product represents a product in the catalog.
 // It includes a unique code and a price.

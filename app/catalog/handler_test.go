@@ -211,3 +211,61 @@ func performCatalogRequest(t *testing.T, lister ProductLister, query string) *ht
 
 	return rr
 }
+
+func TestCatalogHandler_HandleGetByCode(t *testing.T) {
+	variantPrice := decimal.NewFromFloat(11.99)
+	sampleProduct := models.Product{
+		Code:     "PROD001",
+		Price:    decimal.NewFromFloat(10.99),
+		Category: models.ProductCategory{Code: "CLOTHING"},
+		Variants: []models.Variant{
+			{Name: "Variant A", SKU: "SKU001A", Price: &variantPrice},
+			{Name: "Variant B", SKU: "SKU001B"},
+		},
+	}
+
+	t.Run("returns product details with category and variants", func(t *testing.T) {
+		mockLister := mocks.NewMockProductLister(t)
+		mockLister.On("GetProductByCode", "PROD001").Return(sampleProduct, nil)
+
+		rr := performProductDetailRequest(t, mockLister, "PROD001")
+
+		assert.Equal(t, http.StatusOK, rr.Code)
+
+		var response ProductDetailResponse
+		require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &response))
+		assert.Equal(t, ProductDetailResponse{
+			Code:     "PROD001",
+			Price:    10.99,
+			Category: "CLOTHING",
+			Variants: []VariantResponseItem{
+				{Name: "Variant A", SKU: "SKU001A", Price: 11.99},
+				{Name: "Variant B", SKU: "SKU001B", Price: 10.99},
+			},
+		}, response)
+	})
+
+	t.Run("returns 404 when product is not found", func(t *testing.T) {
+		mockLister := mocks.NewMockProductLister(t)
+		mockLister.On("GetProductByCode", "UNKNOWN").Return(models.Product{}, models.ErrProductNotFound)
+
+		rr := performProductDetailRequest(t, mockLister, "UNKNOWN")
+
+		assert.Equal(t, http.StatusNotFound, rr.Code)
+	})
+}
+
+func performProductDetailRequest(t *testing.T, lister ProductLister, code string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	handler := NewCatalogHandler(lister)
+
+	req, err := http.NewRequest(http.MethodGet, "/catalog/"+code, nil)
+	require.NoError(t, err)
+	req.SetPathValue("code", code)
+
+	rr := httptest.NewRecorder()
+	handler.HandleGetByCode(rr, req)
+
+	return rr
+}

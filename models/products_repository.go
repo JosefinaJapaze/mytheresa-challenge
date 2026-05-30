@@ -1,6 +1,8 @@
 package models
 
 import (
+	"errors"
+
 	"gorm.io/gorm"
 )
 
@@ -28,6 +30,18 @@ func (r *ProductsRepository) GetAllProducts(limit int, offset int, filter Produc
 		return nil, 0, err
 	}
 	return products, total, nil
+}
+
+func (r *ProductsRepository) GetProductByCode(code string) (Product, error) {
+	var product Product
+	err := r.db.Preload("Category").Preload("Variants").Where("code = ?", code).First(&product).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return Product{}, ErrProductNotFound
+		}
+		return Product{}, err
+	}
+	return product, nil
 }
 
 func (r *ProductsRepository) applyFilters(db *gorm.DB, filter ProductFilter) *gorm.DB {
