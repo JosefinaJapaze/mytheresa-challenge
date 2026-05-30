@@ -22,7 +22,7 @@ type ProductResponseItem struct {
 }
 
 type ProductLister interface {
-	GetAllProducts(limit int, offset int) ([]models.Product, int64, error)
+	GetAllProducts(limit int, offset int, filter models.ProductFilter) ([]models.Product, int64, error)
 }
 
 type CatalogHandler struct {
@@ -42,7 +42,13 @@ func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, total, err := h.productLister.GetAllProducts(limit, offset)
+	filter, err := parseFilters(r.URL.Query())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	res, total, err := h.productLister.GetAllProducts(limit, offset, filter)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -90,7 +96,7 @@ func parsePagination(query url.Values) (limit int, offset int, err error) {
 	}
 
 	if offset < 0 {
-		return 0, 0, errors.New("offset must be greater than 0")
+		return 0, 0, errors.New("offset must not be negative")
 	}
 
 	if limit == 0 {
@@ -100,4 +106,20 @@ func parsePagination(query url.Values) (limit int, offset int, err error) {
 	}
 
 	return limit, offset, nil
+}
+
+func parseFilters(query url.Values) (models.ProductFilter, error) {
+	filter := models.ProductFilter{
+		Category: query.Get("category"),
+	}
+
+	if priceStr := query.Get("price_less_than"); priceStr != "" {
+		price, err := strconv.ParseFloat(priceStr, 64)
+		if err != nil {
+			return models.ProductFilter{}, errors.New("invalid price_less_than")
+		}
+		filter.PriceLessThan = &price
+	}
+
+	return filter, nil
 }

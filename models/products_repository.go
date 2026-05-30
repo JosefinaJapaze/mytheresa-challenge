@@ -14,15 +14,28 @@ func NewProductsRepository(db *gorm.DB) *ProductsRepository {
 	}
 }
 
-func (r *ProductsRepository) GetAllProducts(limit int, offset int) ([]Product, int64, error) {
+func (r *ProductsRepository) GetAllProducts(limit int, offset int, filter ProductFilter) ([]Product, int64, error) {
+	query := r.applyFilters(r.db.Model(&Product{}), filter)
+
 	var total int64
-	if err := r.db.Model(&Product{}).Count(&total).Error; err != nil {
+	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 
 	var products []Product
-	if err := r.db.Preload("Category").Preload("Variants").Limit(limit).Offset(offset).Find(&products).Error; err != nil {
+	if err := r.applyFilters(r.db.Preload("Category").Preload("Variants"), filter).
+		Limit(limit).Offset(offset).Find(&products).Error; err != nil {
 		return nil, 0, err
 	}
 	return products, total, nil
+}
+
+func (r *ProductsRepository) applyFilters(db *gorm.DB, filter ProductFilter) *gorm.DB {
+	if filter.Category != "" {
+		db = db.Where("category_id IN (?)", r.db.Model(&ProductCategory{}).Select("id").Where("code = ?", filter.Category))
+	}
+	if filter.PriceLessThan != nil {
+		db = db.Where("price < ?", filter.PriceLessThan)
+	}
+	return db
 }
