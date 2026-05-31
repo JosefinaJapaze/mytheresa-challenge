@@ -47,6 +47,11 @@ func main() {
 	mux.HandleFunc("GET /catalog", cat.HandleGet)
 	mux.HandleFunc("GET /categories", cate.HandleGet)
 	mux.HandleFunc("POST /categories", cate.HandlePost)
+	mux.HandleFunc("GET /openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/yaml")
+		http.ServeFile(w, r, "docs/openapi.yaml")
+	})
+	mux.Handle("/swagger/", http.StripPrefix("/swagger/", http.FileServer(http.Dir("docs/swagger"))))
 
 	// Set up the HTTP server
 	srv := &http.Server{
