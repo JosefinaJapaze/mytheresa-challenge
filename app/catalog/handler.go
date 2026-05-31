@@ -1,12 +1,12 @@
 package catalog
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
 
+	"github.com/mytheresa/go-hiring-challenge/app/api"
 	"github.com/mytheresa/go-hiring-challenge/models"
 )
 
@@ -52,23 +52,22 @@ func NewCatalogHandler(productLister ProductLister) *CatalogHandler {
 func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	limit, offset, err := parsePagination(r.URL.Query())
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		api.ErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
 	filter, err := parseFilters(r.URL.Query())
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		api.ErrorResponse(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
 	res, total, err := h.productLister.GetAllProducts(limit, offset, filter)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		api.ErrorResponse(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
-	// Map response
 	products := make([]ProductResponseItem, len(res))
 	for i, p := range res {
 		products[i] = ProductResponseItem{
@@ -78,34 +77,26 @@ func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Return the products as a JSON response
-	w.Header().Set("Content-Type", "application/json")
-
-	response := Response{
+	api.OKResponse(w, Response{
 		Products: products,
 		Total:    total,
-	}
-
-	if err := json.NewEncoder(w).Encode(response); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
+	})
 }
 
 func (h *CatalogHandler) HandleGetByCode(w http.ResponseWriter, r *http.Request) {
 	code := r.PathValue("code")
 	if code == "" {
-		http.Error(w, "product code is required", http.StatusBadRequest)
+		api.ErrorResponse(w, http.StatusBadRequest, "product code is required")
 		return
 	}
 
 	product, err := h.productLister.GetProductByCode(code)
 	if err != nil {
 		if errors.Is(err, models.ErrProductNotFound) {
-			http.Error(w, "product not found", http.StatusNotFound)
+			api.ErrorResponse(w, http.StatusNotFound, "product not found")
 			return
 		}
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		api.ErrorResponse(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
@@ -118,19 +109,12 @@ func (h *CatalogHandler) HandleGetByCode(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-
-	response := ProductDetailResponse{
+	api.OKResponse(w, ProductDetailResponse{
 		Code:     product.Code,
 		Price:    product.Price.InexactFloat64(),
 		Category: product.Category.Code,
 		Variants: variants,
-	}
-
-	if err := json.NewEncoder(w).Encode(response); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
+	})
 }
 
 func parsePagination(query url.Values) (limit int, offset int, err error) {

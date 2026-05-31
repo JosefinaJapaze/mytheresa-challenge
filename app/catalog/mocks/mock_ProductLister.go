@@ -116,6 +116,7 @@ func (_c *MockProductLister_GetAllProducts_Call) RunAndReturn(run func(limit int
 	return _c
 }
 
+// GetProductByCode provides a mock function for the type MockProductLister
 func (_mock *MockProductLister) GetProductByCode(code string) (models.Product, error) {
 	ret := _mock.Called(code)
 
@@ -139,4 +140,38 @@ func (_mock *MockProductLister) GetProductByCode(code string) (models.Product, e
 		r1 = ret.Error(1)
 	}
 	return r0, r1
+}
+
+// MockProductLister_GetProductByCode_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductByCode'
+type MockProductLister_GetProductByCode_Call struct {
+	*mock.Call
+}
+
+// GetProductByCode is a helper method to define mock.On call
+//   - code string
+func (_e *MockProductLister_Expecter) GetProductByCode(code interface{}) *MockProductLister_GetProductByCode_Call {
+	return &MockProductLister_GetProductByCode_Call{Call: _e.mock.On("GetProductByCode", code)}
+}
+
+func (_c *MockProductLister_GetProductByCode_Call) Run(run func(code string)) *MockProductLister_GetProductByCode_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockProductLister_GetProductByCode_Call) Return(product models.Product, err error) *MockProductLister_GetProductByCode_Call {
+	_c.Call.Return(product, err)
+	return _c
+}
+
+func (_c *MockProductLister_GetProductByCode_Call) RunAndReturn(run func(code string) (models.Product, error)) *MockProductLister_GetProductByCode_Call {
+	_c.Call.Return(run)
+	return _c
 }
