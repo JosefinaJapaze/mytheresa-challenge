@@ -40,6 +40,7 @@ func NewCategoriesHandler(categoryStore CategoryStore) *CategoriesHandler {
 func (h *CategoriesHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	res, err := h.categoryStore.GetAllCategories()
 	if err != nil {
+		api.LogInternalError("get all categories", err)
 		api.InternalServerError(w)
 		return
 	}
@@ -80,6 +81,7 @@ func (h *CategoriesHandler) HandlePost(w http.ResponseWriter, r *http.Request) {
 			api.ErrorResponse(w, http.StatusConflict, err.Error())
 			return
 		}
+		api.LogInternalError("create category", err)
 		api.InternalServerError(w)
 		return
 	}

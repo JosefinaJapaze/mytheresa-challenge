@@ -64,6 +64,7 @@ func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 
 	res, total, err := h.productLister.GetAllProducts(limit, offset, filter)
 	if err != nil {
+		api.LogInternalError("get all products", err)
 		api.InternalServerError(w)
 		return
 	}
@@ -96,6 +97,7 @@ func (h *CatalogHandler) HandleGetByCode(w http.ResponseWriter, r *http.Request)
 			api.ErrorResponse(w, http.StatusNotFound, "product not found")
 			return
 		}
+		api.LogInternalError("get product by code", err)
 		api.InternalServerError(w)
 		return
 	}
