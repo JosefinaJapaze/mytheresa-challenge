@@ -22,7 +22,7 @@ func TestCategoriesHandler_HandleGet(t *testing.T) {
 	}
 
 	t.Run("returns categories with code", func(t *testing.T) {
-		mockRepo := mocks.NewMockCategoriesRepository(t)
+		mockRepo := mocks.NewMockCategoryStore(t)
 		mockRepo.EXPECT().GetAllCategories().Return(sampleCategories, nil)
 
 		rr := performCategoriesGetRequest(t, mockRepo)
@@ -40,7 +40,7 @@ func TestCategoriesHandler_HandleGet(t *testing.T) {
 	})
 
 	t.Run("returns empty list when no categories", func(t *testing.T) {
-		mockRepo := mocks.NewMockCategoriesRepository(t)
+		mockRepo := mocks.NewMockCategoryStore(t)
 		mockRepo.EXPECT().GetAllCategories().Return([]models.ProductCategory{}, nil)
 
 		rr := performCategoriesGetRequest(t, mockRepo)
@@ -53,7 +53,7 @@ func TestCategoriesHandler_HandleGet(t *testing.T) {
 	})
 
 	t.Run("returns 500 when categories repository fails", func(t *testing.T) {
-		mockRepo := mocks.NewMockCategoriesRepository(t)
+		mockRepo := mocks.NewMockCategoryStore(t)
 		mockRepo.EXPECT().GetAllCategories().Return(nil, errors.New("database unavailable"))
 
 		rr := performCategoriesGetRequest(t, mockRepo)
@@ -65,7 +65,7 @@ func TestCategoriesHandler_HandleGet(t *testing.T) {
 
 func TestCategoriesHandler_HandlePost(t *testing.T) {
 	t.Run("creates category and returns 201 with code", func(t *testing.T) {
-		mockRepo := mocks.NewMockCategoriesRepository(t)
+		mockRepo := mocks.NewMockCategoryStore(t)
 		mockRepo.EXPECT().CreateCategory(models.ProductCategory{Code: "BAGS"}).Return(nil)
 
 		rr := performCategoriesPostRequest(t, mockRepo, `{"code":"BAGS"}`)
@@ -79,7 +79,7 @@ func TestCategoriesHandler_HandlePost(t *testing.T) {
 	})
 
 	t.Run("returns 400 for invalid request body", func(t *testing.T) {
-		mockRepo := mocks.NewMockCategoriesRepository(t)
+		mockRepo := mocks.NewMockCategoryStore(t)
 
 		rr := performCategoriesPostRequest(t, mockRepo, `{invalid`)
 
@@ -87,7 +87,7 @@ func TestCategoriesHandler_HandlePost(t *testing.T) {
 	})
 
 	t.Run("returns 400 when code is empty", func(t *testing.T) {
-		mockRepo := mocks.NewMockCategoriesRepository(t)
+		mockRepo := mocks.NewMockCategoryStore(t)
 
 		rr := performCategoriesPostRequest(t, mockRepo, `{"code":""}`)
 
@@ -96,7 +96,7 @@ func TestCategoriesHandler_HandlePost(t *testing.T) {
 	})
 
 	t.Run("returns 500 when repository fails", func(t *testing.T) {
-		mockRepo := mocks.NewMockCategoriesRepository(t)
+		mockRepo := mocks.NewMockCategoryStore(t)
 		mockRepo.EXPECT().CreateCategory(models.ProductCategory{Code: "BAGS"}).Return(errors.New("database unavailable"))
 
 		rr := performCategoriesPostRequest(t, mockRepo, `{"code":"BAGS"}`)
@@ -106,7 +106,7 @@ func TestCategoriesHandler_HandlePost(t *testing.T) {
 	})
 }
 
-func performCategoriesGetRequest(t *testing.T, repo CategoriesRepository) *httptest.ResponseRecorder {
+func performCategoriesGetRequest(t *testing.T, repo CategoryStore) *httptest.ResponseRecorder {
 	t.Helper()
 
 	handler := NewCategoriesHandler(repo)
@@ -120,7 +120,7 @@ func performCategoriesGetRequest(t *testing.T, repo CategoriesRepository) *httpt
 	return rr
 }
 
-func performCategoriesPostRequest(t *testing.T, repo CategoriesRepository, body string) *httptest.ResponseRecorder {
+func performCategoriesPostRequest(t *testing.T, repo CategoryStore, body string) *httptest.ResponseRecorder {
 	t.Helper()
 
 	handler := NewCategoriesHandler(repo)

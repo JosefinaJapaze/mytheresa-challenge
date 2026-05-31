@@ -15,4 +15,4 @@ packages:
       filename: "mock_{{.InterfaceName}}.go"
       structname: "Mock{{.InterfaceName}}"
     interfaces:
-      CategoriesRepository:
+      CategoryStore:

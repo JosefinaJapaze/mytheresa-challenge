@@ -17,27 +17,27 @@ type CategoriesResponseItem struct {
 	Code string `json:"code"`
 }
 
-type CategoriesRepository interface {
+type CategoryStore interface {
 	GetAllCategories() ([]models.ProductCategory, error)
 	CreateCategory(category models.ProductCategory) error
 }
 
 type CategoriesHandler struct {
-	categoriesRepository CategoriesRepository
+	categoryStore CategoryStore
 }
 
 type CreateCategoryRequest struct {
 	Code string `json:"code"`
 }
 
-func NewCategoriesHandler(categoriesRepository CategoriesRepository) *CategoriesHandler {
+func NewCategoriesHandler(categoryStore CategoryStore) *CategoriesHandler {
 	return &CategoriesHandler{
-		categoriesRepository: categoriesRepository,
+		categoryStore: categoryStore,
 	}
 }
 
 func (h *CategoriesHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
-	res, err := h.categoriesRepository.GetAllCategories()
+	res, err := h.categoryStore.GetAllCategories()
 	if err != nil {
 		api.ErrorResponse(w, http.StatusInternalServerError, err.Error())
 		return
@@ -71,7 +71,7 @@ func (h *CategoriesHandler) HandlePost(w http.ResponseWriter, r *http.Request) {
 		Code: request.Code,
 	}
 
-	if err := h.categoriesRepository.CreateCategory(category); err != nil {
+	if err := h.categoryStore.CreateCategory(category); err != nil {
 		if errors.Is(err, models.ErrCategoryAlreadyExists) {
 			api.ErrorResponse(w, http.StatusConflict, err.Error())
 			return
