@@ -2,6 +2,7 @@ package categories
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/mytheresa/go-hiring-challenge/app/api"
@@ -71,6 +72,10 @@ func (h *CategoriesHandler) HandlePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.categoriesRepository.CreateCategory(category); err != nil {
+		if errors.Is(err, models.ErrCategoryAlreadyExists) {
+			api.ErrorResponse(w, http.StatusConflict, err.Error())
+			return
+		}
 		api.ErrorResponse(w, http.StatusInternalServerError, err.Error())
 		return
 	}
