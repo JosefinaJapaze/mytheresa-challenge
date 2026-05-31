@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/mytheresa/go-hiring-challenge/app/api"
 	"github.com/mytheresa/go-hiring-challenge/models"
@@ -39,7 +40,7 @@ func NewCategoriesHandler(categoryStore CategoryStore) *CategoriesHandler {
 func (h *CategoriesHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	res, err := h.categoryStore.GetAllCategories()
 	if err != nil {
-		api.ErrorResponse(w, http.StatusInternalServerError, err.Error())
+		api.InternalServerError(w)
 		return
 	}
 
@@ -62,6 +63,9 @@ func (h *CategoriesHandler) HandlePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	request.Code = strings.TrimSpace(request.Code)
+	request.Name = strings.TrimSpace(request.Name)
+
 	if request.Code == "" {
 		api.ErrorResponse(w, http.StatusBadRequest, "code is required")
 		return
@@ -76,7 +80,7 @@ func (h *CategoriesHandler) HandlePost(w http.ResponseWriter, r *http.Request) {
 			api.ErrorResponse(w, http.StatusConflict, err.Error())
 			return
 		}
-		api.ErrorResponse(w, http.StatusInternalServerError, err.Error())
+		api.InternalServerError(w)
 		return
 	}
 

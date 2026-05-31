@@ -59,7 +59,7 @@ func TestCategoriesHandler_HandleGet(t *testing.T) {
 		rr := performCategoriesGetRequest(t, mockRepo)
 
 		assert.Equal(t, http.StatusInternalServerError, rr.Code)
-		assert.Contains(t, rr.Body.String(), "database unavailable")
+		assertErrorJSON(t, rr, "internal server error")
 	})
 }
 
@@ -78,12 +78,26 @@ func TestCategoriesHandler_HandlePost(t *testing.T) {
 		assert.Equal(t, CategoriesResponseItem{Code: "BAGS"}, response)
 	})
 
+	t.Run("trims whitespace from code", func(t *testing.T) {
+		mockRepo := mocks.NewMockCategoryStore(t)
+		mockRepo.EXPECT().CreateCategory(models.ProductCategory{Code: "BAGS"}).Return(nil)
+
+		rr := performCategoriesPostRequest(t, mockRepo, `{"code":"  BAGS  "}`)
+
+		assert.Equal(t, http.StatusCreated, rr.Code)
+
+		var response CategoriesResponseItem
+		require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &response))
+		assert.Equal(t, CategoriesResponseItem{Code: "BAGS"}, response)
+	})
+
 	t.Run("returns 400 for invalid request body", func(t *testing.T) {
 		mockRepo := mocks.NewMockCategoryStore(t)
 
 		rr := performCategoriesPostRequest(t, mockRepo, `{invalid`)
 
 		assert.Equal(t, http.StatusBadRequest, rr.Code)
+		assertErrorJSON(t, rr, "invalid request body")
 	})
 
 	t.Run("returns 400 when code is empty", func(t *testing.T) {
@@ -92,7 +106,26 @@ func TestCategoriesHandler_HandlePost(t *testing.T) {
 		rr := performCategoriesPostRequest(t, mockRepo, `{"code":""}`)
 
 		assert.Equal(t, http.StatusBadRequest, rr.Code)
-		assert.Contains(t, rr.Body.String(), "code is required")
+		assertErrorJSON(t, rr, "code is required")
+	})
+
+	t.Run("returns 400 when code is whitespace only", func(t *testing.T) {
+		mockRepo := mocks.NewMockCategoryStore(t)
+
+		rr := performCategoriesPostRequest(t, mockRepo, `{"code":"   "}`)
+
+		assert.Equal(t, http.StatusBadRequest, rr.Code)
+		assertErrorJSON(t, rr, "code is required")
+	})
+
+	t.Run("returns 409 when category already exists", func(t *testing.T) {
+		mockRepo := mocks.NewMockCategoryStore(t)
+		mockRepo.EXPECT().CreateCategory(models.ProductCategory{Code: "CLOTHING"}).Return(models.ErrCategoryAlreadyExists)
+
+		rr := performCategoriesPostRequest(t, mockRepo, `{"code":"CLOTHING"}`)
+
+		assert.Equal(t, http.StatusConflict, rr.Code)
+		assertErrorJSON(t, rr, "category already exists")
 	})
 
 	t.Run("returns 500 when repository fails", func(t *testing.T) {
@@ -102,7 +135,7 @@ func TestCategoriesHandler_HandlePost(t *testing.T) {
 		rr := performCategoriesPostRequest(t, mockRepo, `{"code":"BAGS"}`)
 
 		assert.Equal(t, http.StatusInternalServerError, rr.Code)
-		assert.Contains(t, rr.Body.String(), "database unavailable")
+		assertErrorJSON(t, rr, "internal server error")
 	})
 }
 
@@ -133,4 +166,12 @@ func performCategoriesPostRequest(t *testing.T, repo CategoryStore, body string)
 	handler.HandlePost(rr, req)
 
 	return rr
+}
+
+func assertErrorJSON(t *testing.T, rr *httptest.ResponseRecorder, message string) {
+	t.Helper()
+
+	expected, err := json.Marshal(map[string]string{"error": message})
+	require.NoError(t, err)
+	assert.JSONEq(t, string(expected), rr.Body.String())
 }

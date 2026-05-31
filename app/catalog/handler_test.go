@@ -67,7 +67,7 @@ func TestCatalogHandler_HandleGet(t *testing.T) {
 		rr := performCatalogRequest(t, mockLister, "")
 
 		assert.Equal(t, http.StatusInternalServerError, rr.Code)
-		assert.Contains(t, rr.Body.String(), "database unavailable")
+		assertErrorJSON(t, rr, "internal server error")
 	})
 
 	t.Run("uses provided limit and offset", func(t *testing.T) {
@@ -132,7 +132,7 @@ func TestCatalogHandler_HandleGet(t *testing.T) {
 				rr := performCatalogRequest(t, mockLister, tt.query)
 
 				assert.Equal(t, http.StatusBadRequest, rr.Code)
-				assert.Contains(t, rr.Body.String(), tt.body)
+				assertErrorJSON(t, rr, tt.body)
 			})
 		}
 	})
@@ -252,6 +252,26 @@ func TestCatalogHandler_HandleGetByCode(t *testing.T) {
 		rr := performProductDetailRequest(t, mockLister, "UNKNOWN")
 
 		assert.Equal(t, http.StatusNotFound, rr.Code)
+		assertErrorJSON(t, rr, "product not found")
+	})
+
+	t.Run("returns 400 when product code is empty", func(t *testing.T) {
+		mockLister := mocks.NewMockProductLister(t)
+
+		rr := performProductDetailRequest(t, mockLister, "")
+
+		assert.Equal(t, http.StatusBadRequest, rr.Code)
+		assertErrorJSON(t, rr, "product code is required")
+	})
+
+	t.Run("returns 500 when product lister fails", func(t *testing.T) {
+		mockLister := mocks.NewMockProductLister(t)
+		mockLister.On("GetProductByCode", "PROD001").Return(models.Product{}, errors.New("database unavailable"))
+
+		rr := performProductDetailRequest(t, mockLister, "PROD001")
+
+		assert.Equal(t, http.StatusInternalServerError, rr.Code)
+		assertErrorJSON(t, rr, "internal server error")
 	})
 }
 
@@ -268,4 +288,12 @@ func performProductDetailRequest(t *testing.T, lister ProductLister, code string
 	handler.HandleGetByCode(rr, req)
 
 	return rr
+}
+
+func assertErrorJSON(t *testing.T, rr *httptest.ResponseRecorder, message string) {
+	t.Helper()
+
+	expected, err := json.Marshal(map[string]string{"error": message})
+	require.NoError(t, err)
+	assert.JSONEq(t, string(expected), rr.Body.String())
 }

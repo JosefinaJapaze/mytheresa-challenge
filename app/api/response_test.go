@@ -60,3 +60,16 @@ func TestErrorResponse(t *testing.T) {
 		assert.JSONEq(t, expected, recorder.Body.String(), "Response body does not match expected")
 	})
 }
+
+func TestInternalServerError(t *testing.T) {
+	t.Run("json response for internal server error", func(t *testing.T) {
+		recorder := httptest.NewRecorder()
+		InternalServerError(recorder)
+
+		assert.Equal(t, http.StatusInternalServerError, recorder.Code)
+		assert.Equal(t, "application/json", recorder.Header().Get("Content-Type"))
+
+		expected := `{"error":"internal server error"}`
+		assert.JSONEq(t, expected, recorder.Body.String())
+	})
+}
