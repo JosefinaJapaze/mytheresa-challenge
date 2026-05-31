@@ -1,0 +1,18 @@
+template: testify
+packages:
+  github.com/mytheresa/go-hiring-challenge/app/catalog:
+    config:
+      dir: app/catalog/mocks
+      pkgname: mocks
+      filename: "mock_{{.InterfaceName}}.go"
+      structname: "Mock{{.InterfaceName}}"
+    interfaces:
+      ProductLister:
+  github.com/mytheresa/go-hiring-challenge/app/categories:
+    config:
+      dir: app/categories/mocks
+      pkgname: mocks
+      filename: "mock_{{.InterfaceName}}.go"
+      structname: "Mock{{.InterfaceName}}"
+    interfaces:
+      CategoryStore:

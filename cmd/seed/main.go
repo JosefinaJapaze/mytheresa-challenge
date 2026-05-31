@@ -7,33 +7,32 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/joho/godotenv"
-
+	"github.com/mytheresa/go-hiring-challenge/app/config"
 	"github.com/mytheresa/go-hiring-challenge/app/database"
 )
 
 func main() {
-	// Load environment variables from .env file
-	if err := godotenv.Load(".env"); err != nil {
-		log.Fatalf("Error loading .env file: %s", err)
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("load config: %s", err)
 	}
 
-	// Initialize database connection
-	db, close := database.New(
-		os.Getenv("POSTGRES_USER"),
-		os.Getenv("POSTGRES_PASSWORD"),
-		os.Getenv("POSTGRES_DB"),
-		os.Getenv("POSTGRES_PORT"),
-	)
-	defer close()
+	db, closeDB, err := database.Open(cfg.Postgres)
+	if err != nil {
+		log.Fatalf("open database: %s", err)
+	}
+	defer closeDB()
 
-	dir := os.Getenv("POSTGRES_SQL_DIR")
+	dir := cfg.SQLDir
+	if dir == "" {
+		log.Fatal("POSTGRES_SQL_DIR is required")
+	}
+
 	files, err := os.ReadDir(dir)
 	if err != nil {
 		log.Fatalf("reading directory failed: %v", err)
 	}
 
-	// Filter and sort .sql files
 	var sqlFiles []os.DirEntry
 	for _, file := range files {
 		if !file.IsDir() && strings.HasSuffix(file.Name(), ".sql") {

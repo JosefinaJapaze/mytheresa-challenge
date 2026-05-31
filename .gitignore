@@ -1,0 +1,4 @@
+vendor/
+.env
+coverage.out
+.DS_Store

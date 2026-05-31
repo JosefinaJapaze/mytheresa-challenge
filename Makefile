@@ -15,3 +15,6 @@ docker-up ::
 
 docker-down ::
 	docker compose down
+
+mock ::
+	@go run github.com/vektra/mockery/v3@v3.7.0

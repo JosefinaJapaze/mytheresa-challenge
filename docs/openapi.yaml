@@ -1,0 +1,310 @@
+openapi: 3.0.3
+info:
+  title: MyTheresa Go Hiring Challenge API
+  description: REST API for product catalog and categories.
+  version: 1.0.0
+
+servers:
+  - url: http://127.0.0.1:8081
+    description: Local development
+
+tags:
+  - name: Catalog
+    description: Product catalog operations
+  - name: Categories
+    description: Product category operations
+
+paths:
+  /catalog:
+    get:
+      tags: [Catalog]
+      summary: List products
+      description: Returns a paginated list of products with optional filters.
+      operationId: listProducts
+      parameters:
+        - name: limit
+          in: query
+          description: Number of products to return (default 10, min 1, max 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: offset
+          in: query
+          description: Number of products to skip (default 0)
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: category
+          in: query
+          description: Filter by category code (e.g. CLOTHING, SHOES, ACCESSORIES)
+          schema:
+            type: string
+            example: CLOTHING
+        - name: price_less_than
+          in: query
+          description: Filter products with price strictly less than this value
+          schema:
+            type: number
+            format: double
+            example: 20.00
+      responses:
+        "200":
+          description: Paginated product list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogResponse"
+              example:
+                products:
+                  - code: PROD001
+                    price: 10.99
+                    category: CLOTHING
+                  - code: PROD002
+                    price: 12.49
+                    category: SHOES
+                total: 8
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /catalog/{code}:
+    get:
+      tags: [Catalog]
+      summary: Get product details
+      description: Returns product details including category and variants. Variants without a specific price inherit the product price.
+      operationId: getProductByCode
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: Product code
+          schema:
+            type: string
+            example: PROD001
+      responses:
+        "200":
+          description: Product details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetail"
+              example:
+                code: PROD001
+                price: 10.99
+                category: CLOTHING
+                variants:
+                  - name: Variant A
+                    sku: SKU001A
+                    price: 11.99
+                  - name: Variant B
+                    sku: SKU001B
+                    price: 10.99
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /categories:
+    get:
+      tags: [Categories]
+      summary: List categories
+      operationId: listCategories
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoriesResponse"
+              example:
+                categories:
+                  - code: CLOTHING
+                    name: Clothing
+                  - code: SHOES
+                    name: Shoes
+                  - code: ACCESSORIES
+                    name: Accessories
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags: [Categories]
+      summary: Create category
+      operationId: createCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryRequest"
+            example:
+              code: BAGS
+              name: Bags
+      responses:
+        "201":
+          description: Category created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryItem"
+              example:
+                code: BAGS
+                name: Bags
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  schemas:
+    CatalogResponse:
+      type: object
+      required: [products, total]
+      properties:
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductSummary"
+        total:
+          type: integer
+          format: int64
+          description: Total number of products matching the filters
+
+    ProductSummary:
+      type: object
+      required: [code, price, category]
+      properties:
+        code:
+          type: string
+          example: PROD001
+        price:
+          type: number
+          format: double
+          example: 10.99
+        category:
+          type: string
+          description: Category code
+          example: CLOTHING
+
+    ProductDetail:
+      type: object
+      required: [code, price, category, variants]
+      properties:
+        code:
+          type: string
+          example: PROD001
+        price:
+          type: number
+          format: double
+          example: 10.99
+        category:
+          type: string
+          example: CLOTHING
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/Variant"
+
+    Variant:
+      type: object
+      required: [name, sku, price]
+      properties:
+        name:
+          type: string
+          example: Variant A
+        sku:
+          type: string
+          example: SKU001A
+        price:
+          type: number
+          format: double
+          example: 11.99
+
+    CategoriesResponse:
+      type: object
+      required: [categories]
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryItem"
+
+    CategoryItem:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          example: CLOTHING
+        name:
+          type: string
+          example: Clothing
+
+    CreateCategoryRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          example: BAGS
+        name:
+          type: string
+          example: Bags
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: invalid limit
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            invalidLimit:
+              value:
+                error: invalid limit
+            codeRequired:
+              value:
+                error: code is required
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: product not found
+
+    Conflict:
+      description: Resource already exists
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: category already exists
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: internal server error
