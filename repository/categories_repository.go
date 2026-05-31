@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"errors"
 
 	"github.com/mytheresa/go-hiring-challenge/models"
@@ -17,16 +18,16 @@ func NewCategoriesRepository(db *gorm.DB) *CategoriesRepository {
 	}
 }
 
-func (r *CategoriesRepository) GetAllCategories() ([]models.Category, error) {
-	var categories []models.Category
-	if err := r.db.Order("code").Find(&categories).Error; err != nil {
+func (r *CategoriesRepository) GetAllCategories(ctx context.Context) ([]models.ProductCategory, error) {
+	var categories []models.ProductCategory
+	if err := r.db.WithContext(ctx).Order("code").Find(&categories).Error; err != nil {
 		return nil, err
 	}
 	return categories, nil
 }
 
-func (r *CategoriesRepository) CreateCategory(category models.Category) error {
-	if err := r.db.Create(&category).Error; err != nil {
+func (r *CategoriesRepository) CreateCategory(ctx context.Context, category models.ProductCategory) error {
+	if err := r.db.WithContext(ctx).Create(&category).Error; err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return models.ErrCategoryAlreadyExists
 		}

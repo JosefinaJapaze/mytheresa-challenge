@@ -5,6 +5,8 @@
 package mocks
 
 import (
+	"context"
+
 	"github.com/mytheresa/go-hiring-challenge/models"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -37,8 +39,8 @@ func (_m *MockProductLister) EXPECT() *MockProductLister_Expecter {
 }
 
 // GetAllProducts provides a mock function for the type MockProductLister
-func (_mock *MockProductLister) GetAllProducts(limit int, offset int, filter models.ProductFilter) ([]models.Product, int64, error) {
-	ret := _mock.Called(limit, offset, filter)
+func (_mock *MockProductLister) GetAllProducts(ctx context.Context, limit int, offset int, filter models.ProductFilter) ([]models.Product, int64, error) {
+	ret := _mock.Called(ctx, limit, offset, filter)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetAllProducts")
@@ -47,23 +49,23 @@ func (_mock *MockProductLister) GetAllProducts(limit int, offset int, filter mod
 	var r0 []models.Product
 	var r1 int64
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(int, int, models.ProductFilter) ([]models.Product, int64, error)); ok {
-		return returnFunc(limit, offset, filter)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int, models.ProductFilter) ([]models.Product, int64, error)); ok {
+		return returnFunc(ctx, limit, offset, filter)
 	}
-	if returnFunc, ok := ret.Get(0).(func(int, int, models.ProductFilter) []models.Product); ok {
-		r0 = returnFunc(limit, offset, filter)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, int, models.ProductFilter) []models.Product); ok {
+		r0 = returnFunc(ctx, limit, offset, filter)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]models.Product)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(int, int, models.ProductFilter) int64); ok {
-		r1 = returnFunc(limit, offset, filter)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int, int, models.ProductFilter) int64); ok {
+		r1 = returnFunc(ctx, limit, offset, filter)
 	} else {
 		r1 = ret.Get(1).(int64)
 	}
-	if returnFunc, ok := ret.Get(2).(func(int, int, models.ProductFilter) error); ok {
-		r2 = returnFunc(limit, offset, filter)
+	if returnFunc, ok := ret.Get(2).(func(context.Context, int, int, models.ProductFilter) error); ok {
+		r2 = returnFunc(ctx, limit, offset, filter)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -76,31 +78,37 @@ type MockProductLister_GetAllProducts_Call struct {
 }
 
 // GetAllProducts is a helper method to define mock.On call
+//   - ctx context.Context
 //   - limit int
 //   - offset int
 //   - filter models.ProductFilter
-func (_e *MockProductLister_Expecter) GetAllProducts(limit interface{}, offset interface{}, filter interface{}) *MockProductLister_GetAllProducts_Call {
-	return &MockProductLister_GetAllProducts_Call{Call: _e.mock.On("GetAllProducts", limit, offset, filter)}
+func (_e *MockProductLister_Expecter) GetAllProducts(ctx interface{}, limit interface{}, offset interface{}, filter interface{}) *MockProductLister_GetAllProducts_Call {
+	return &MockProductLister_GetAllProducts_Call{Call: _e.mock.On("GetAllProducts", ctx, limit, offset, filter)}
 }
 
-func (_c *MockProductLister_GetAllProducts_Call) Run(run func(limit int, offset int, filter models.ProductFilter)) *MockProductLister_GetAllProducts_Call {
+func (_c *MockProductLister_GetAllProducts_Call) Run(run func(ctx context.Context, limit int, offset int, filter models.ProductFilter)) *MockProductLister_GetAllProducts_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 int
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(int)
+			arg0 = args[0].(context.Context)
 		}
 		var arg1 int
 		if args[1] != nil {
 			arg1 = args[1].(int)
 		}
-		var arg2 models.ProductFilter
+		var arg2 int
 		if args[2] != nil {
-			arg2 = args[2].(models.ProductFilter)
+			arg2 = args[2].(int)
+		}
+		var arg3 models.ProductFilter
+		if args[3] != nil {
+			arg3 = args[3].(models.ProductFilter)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
+			arg3,
 		)
 	})
 	return _c
@@ -111,14 +119,14 @@ func (_c *MockProductLister_GetAllProducts_Call) Return(products []models.Produc
 	return _c
 }
 
-func (_c *MockProductLister_GetAllProducts_Call) RunAndReturn(run func(limit int, offset int, filter models.ProductFilter) ([]models.Product, int64, error)) *MockProductLister_GetAllProducts_Call {
+func (_c *MockProductLister_GetAllProducts_Call) RunAndReturn(run func(ctx context.Context, limit int, offset int, filter models.ProductFilter) ([]models.Product, int64, error)) *MockProductLister_GetAllProducts_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetProductByCode provides a mock function for the type MockProductLister
-func (_mock *MockProductLister) GetProductByCode(code string) (models.Product, error) {
-	ret := _mock.Called(code)
+func (_mock *MockProductLister) GetProductByCode(ctx context.Context, code string) (models.Product, error) {
+	ret := _mock.Called(ctx, code)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetProductByCode")
@@ -126,16 +134,16 @@ func (_mock *MockProductLister) GetProductByCode(code string) (models.Product, e
 
 	var r0 models.Product
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) (models.Product, error)); ok {
-		return returnFunc(code)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (models.Product, error)); ok {
+		return returnFunc(ctx, code)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) models.Product); ok {
-		r0 = returnFunc(code)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) models.Product); ok {
+		r0 = returnFunc(ctx, code)
 	} else {
 		r0 = ret.Get(0).(models.Product)
 	}
-	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
-		r1 = returnFunc(code)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, code)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -148,19 +156,25 @@ type MockProductLister_GetProductByCode_Call struct {
 }
 
 // GetProductByCode is a helper method to define mock.On call
+//   - ctx context.Context
 //   - code string
-func (_e *MockProductLister_Expecter) GetProductByCode(code interface{}) *MockProductLister_GetProductByCode_Call {
-	return &MockProductLister_GetProductByCode_Call{Call: _e.mock.On("GetProductByCode", code)}
+func (_e *MockProductLister_Expecter) GetProductByCode(ctx interface{}, code interface{}) *MockProductLister_GetProductByCode_Call {
+	return &MockProductLister_GetProductByCode_Call{Call: _e.mock.On("GetProductByCode", ctx, code)}
 }
 
-func (_c *MockProductLister_GetProductByCode_Call) Run(run func(code string)) *MockProductLister_GetProductByCode_Call {
+func (_c *MockProductLister_GetProductByCode_Call) Run(run func(ctx context.Context, code string)) *MockProductLister_GetProductByCode_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(string)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -171,7 +185,7 @@ func (_c *MockProductLister_GetProductByCode_Call) Return(product models.Product
 	return _c
 }
 
-func (_c *MockProductLister_GetProductByCode_Call) RunAndReturn(run func(code string) (models.Product, error)) *MockProductLister_GetProductByCode_Call {
+func (_c *MockProductLister_GetProductByCode_Call) RunAndReturn(run func(ctx context.Context, code string) (models.Product, error)) *MockProductLister_GetProductByCode_Call {
 	_c.Call.Return(run)
 	return _c
 }

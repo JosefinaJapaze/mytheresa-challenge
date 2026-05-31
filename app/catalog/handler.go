@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/url"
@@ -35,8 +36,8 @@ type VariantResponseItem struct {
 }
 
 type ProductLister interface {
-	GetAllProducts(limit int, offset int, filter models.ProductFilter) ([]models.Product, int64, error)
-	GetProductByCode(code string) (models.Product, error)
+	GetAllProducts(ctx context.Context, limit int, offset int, filter models.ProductFilter) ([]models.Product, int64, error)
+	GetProductByCode(ctx context.Context, code string) (models.Product, error)
 }
 
 type CatalogHandler struct {
@@ -62,7 +63,7 @@ func (h *CatalogHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, total, err := h.productLister.GetAllProducts(limit, offset, filter)
+	res, total, err := h.productLister.GetAllProducts(r.Context(), limit, offset, filter)
 	if err != nil {
 		api.LogInternalError("get all products", err)
 		api.InternalServerError(w)
@@ -91,7 +92,7 @@ func (h *CatalogHandler) HandleGetByCode(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	product, err := h.productLister.GetProductByCode(code)
+	product, err := h.productLister.GetProductByCode(r.Context(), code)
 	if err != nil {
 		if errors.Is(err, models.ErrProductNotFound) {
 			api.ErrorResponse(w, http.StatusNotFound, "product not found")

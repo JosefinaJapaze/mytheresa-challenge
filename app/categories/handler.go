@@ -1,6 +1,7 @@
 package categories
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -9,6 +10,8 @@ import (
 	"github.com/mytheresa/go-hiring-challenge/app/api"
 	"github.com/mytheresa/go-hiring-challenge/models"
 )
+
+const maxCategoryCodeLen = 32
 
 type Response struct {
 	Categories []CategoriesResponseItem `json:"categories"`
@@ -19,8 +22,8 @@ type CategoriesResponseItem struct {
 }
 
 type CategoryStore interface {
-	GetAllCategories() ([]models.ProductCategory, error)
-	CreateCategory(category models.ProductCategory) error
+	GetAllCategories(ctx context.Context) ([]models.ProductCategory, error)
+	CreateCategory(ctx context.Context, category models.ProductCategory) error
 }
 
 type CategoriesHandler struct {
@@ -38,7 +41,7 @@ func NewCategoriesHandler(categoryStore CategoryStore) *CategoriesHandler {
 }
 
 func (h *CategoriesHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
-	res, err := h.categoryStore.GetAllCategories()
+	res, err := h.categoryStore.GetAllCategories(r.Context())
 	if err != nil {
 		api.LogInternalError("get all categories", err)
 		api.InternalServerError(w)
@@ -64,11 +67,15 @@ func (h *CategoriesHandler) HandlePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	request.Code = strings.TrimSpace(request.Code)
-	request.Name = strings.TrimSpace(request.Name)
+	request.Code = strings.ToUpper(strings.TrimSpace(request.Code))
 
 	if request.Code == "" {
 		api.ErrorResponse(w, http.StatusBadRequest, "code is required")
+		return
+	}
+
+	if len(request.Code) > maxCategoryCodeLen {
+		api.ErrorResponse(w, http.StatusBadRequest, "code must be at most 32 characters")
 		return
 	}
 
@@ -76,7 +83,7 @@ func (h *CategoriesHandler) HandlePost(w http.ResponseWriter, r *http.Request) {
 		Code: request.Code,
 	}
 
-	if err := h.categoryStore.CreateCategory(category); err != nil {
+	if err := h.categoryStore.CreateCategory(r.Context(), category); err != nil {
 		if errors.Is(err, models.ErrCategoryAlreadyExists) {
 			api.ErrorResponse(w, http.StatusConflict, err.Error())
 			return
@@ -86,5 +93,7 @@ func (h *CategoriesHandler) HandlePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	api.CreatedResponse(w, CategoriesResponseItem{Code: category.Code})
+	api.CreatedResponse(w, CategoriesResponseItem{
+		Code: category.Code,
+	})
 }

@@ -9,8 +9,10 @@ import (
 
 	"github.com/mytheresa/go-hiring-challenge/app/catalog/mocks"
 	"github.com/mytheresa/go-hiring-challenge/models"
+	"github.com/mytheresa/go-hiring-challenge/test/testutil"
 	"github.com/shopspring/decimal"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
 
@@ -30,7 +32,7 @@ func TestCatalogHandler_HandleGet(t *testing.T) {
 
 	t.Run("returns products with code price and category", func(t *testing.T) {
 		mockLister := mocks.NewMockProductLister(t)
-		mockLister.EXPECT().GetAllProducts(10, 0, models.ProductFilter{}).Return(sampleProducts, int64(8), nil)
+		mockLister.EXPECT().GetAllProducts(mock.Anything,10, 0, models.ProductFilter{}).Return(sampleProducts, int64(8), nil)
 
 		rr := performCatalogRequest(t, mockLister, "")
 
@@ -48,7 +50,7 @@ func TestCatalogHandler_HandleGet(t *testing.T) {
 
 	t.Run("returns empty list when no products", func(t *testing.T) {
 		mockLister := mocks.NewMockProductLister(t)
-		mockLister.EXPECT().GetAllProducts(10, 0, models.ProductFilter{}).Return([]models.Product{}, int64(0), nil)
+		mockLister.EXPECT().GetAllProducts(mock.Anything,10, 0, models.ProductFilter{}).Return([]models.Product{}, int64(0), nil)
 
 		rr := performCatalogRequest(t, mockLister, "")
 
@@ -62,17 +64,17 @@ func TestCatalogHandler_HandleGet(t *testing.T) {
 
 	t.Run("returns 500 when product lister fails", func(t *testing.T) {
 		mockLister := mocks.NewMockProductLister(t)
-		mockLister.EXPECT().GetAllProducts(10, 0, models.ProductFilter{}).Return(nil, int64(0), errors.New("database unavailable"))
+		mockLister.EXPECT().GetAllProducts(mock.Anything,10, 0, models.ProductFilter{}).Return(nil, int64(0), errors.New("database unavailable"))
 
 		rr := performCatalogRequest(t, mockLister, "")
 
 		assert.Equal(t, http.StatusInternalServerError, rr.Code)
-		assertErrorJSON(t, rr, "internal server error")
+		testutil.AssertErrorJSON(t, rr, "internal server error")
 	})
 
 	t.Run("uses provided limit and offset", func(t *testing.T) {
 		mockLister := mocks.NewMockProductLister(t)
-		mockLister.EXPECT().GetAllProducts(5, 2, models.ProductFilter{}).Return(sampleProducts, int64(8), nil)
+		mockLister.EXPECT().GetAllProducts(mock.Anything,5, 2, models.ProductFilter{}).Return(sampleProducts, int64(8), nil)
 
 		rr := performCatalogRequest(t, mockLister, "limit=5&offset=2")
 
@@ -86,7 +88,7 @@ func TestCatalogHandler_HandleGet(t *testing.T) {
 
 	t.Run("defaults limit to 10 when limit is zero", func(t *testing.T) {
 		mockLister := mocks.NewMockProductLister(t)
-		mockLister.EXPECT().GetAllProducts(10, 0, models.ProductFilter{}).Return(sampleProducts, int64(8), nil)
+		mockLister.EXPECT().GetAllProducts(mock.Anything,10, 0, models.ProductFilter{}).Return(sampleProducts, int64(8), nil)
 
 		rr := performCatalogRequest(t, mockLister, "limit=0")
 
@@ -96,7 +98,7 @@ func TestCatalogHandler_HandleGet(t *testing.T) {
 	t.Run("accepts minimum and maximum limit values", func(t *testing.T) {
 		t.Run("limit=1", func(t *testing.T) {
 			mockLister := mocks.NewMockProductLister(t)
-			mockLister.EXPECT().GetAllProducts(1, 0, models.ProductFilter{}).Return(sampleProducts[:1], int64(8), nil)
+			mockLister.EXPECT().GetAllProducts(mock.Anything,1, 0, models.ProductFilter{}).Return(sampleProducts[:1], int64(8), nil)
 
 			rr := performCatalogRequest(t, mockLister, "limit=1")
 			assert.Equal(t, http.StatusOK, rr.Code)
@@ -104,7 +106,7 @@ func TestCatalogHandler_HandleGet(t *testing.T) {
 
 		t.Run("limit=100", func(t *testing.T) {
 			mockLister := mocks.NewMockProductLister(t)
-			mockLister.EXPECT().GetAllProducts(100, 0, models.ProductFilter{}).Return(sampleProducts, int64(8), nil)
+			mockLister.EXPECT().GetAllProducts(mock.Anything,100, 0, models.ProductFilter{}).Return(sampleProducts, int64(8), nil)
 
 			rr := performCatalogRequest(t, mockLister, "limit=100")
 			assert.Equal(t, http.StatusOK, rr.Code)
@@ -132,14 +134,14 @@ func TestCatalogHandler_HandleGet(t *testing.T) {
 				rr := performCatalogRequest(t, mockLister, tt.query)
 
 				assert.Equal(t, http.StatusBadRequest, rr.Code)
-				assertErrorJSON(t, rr, tt.body)
+				testutil.AssertErrorJSON(t, rr, tt.body)
 			})
 		}
 	})
 
 	t.Run("filters products by category", func(t *testing.T) {
 		mockLister := mocks.NewMockProductLister(t)
-		mockLister.EXPECT().GetAllProducts(10, 0, models.ProductFilter{Category: "CLOTHING"}).
+		mockLister.EXPECT().GetAllProducts(mock.Anything,10, 0, models.ProductFilter{Category: "CLOTHING"}).
 			Return([]models.Product{sampleProducts[0]}, int64(3), nil)
 
 		rr := performCatalogRequest(t, mockLister, "category=CLOTHING")
@@ -157,7 +159,7 @@ func TestCatalogHandler_HandleGet(t *testing.T) {
 	t.Run("filters products by price less than", func(t *testing.T) {
 		mockLister := mocks.NewMockProductLister(t)
 		priceLessThan := 11.00
-		mockLister.EXPECT().GetAllProducts(10, 0, models.ProductFilter{PriceLessThan: &priceLessThan}).
+		mockLister.EXPECT().GetAllProducts(mock.Anything,10, 0, models.ProductFilter{PriceLessThan: &priceLessThan}).
 			Return([]models.Product{sampleProducts[0]}, int64(1), nil)
 
 		rr := performCatalogRequest(t, mockLister, "price_less_than=11.00")
@@ -175,7 +177,7 @@ func TestCatalogHandler_HandleGet(t *testing.T) {
 	t.Run("filters products by category and price less than", func(t *testing.T) {
 		mockLister := mocks.NewMockProductLister(t)
 		priceLessThan := 20.00
-		mockLister.EXPECT().GetAllProducts(10, 0, models.ProductFilter{
+		mockLister.EXPECT().GetAllProducts(mock.Anything,10, 0, models.ProductFilter{
 			Category:      "SHOES",
 			PriceLessThan: &priceLessThan,
 		}).Return([]models.Product{sampleProducts[1]}, int64(1), nil)
@@ -226,7 +228,7 @@ func TestCatalogHandler_HandleGetByCode(t *testing.T) {
 
 	t.Run("returns product details with category and variants", func(t *testing.T) {
 		mockLister := mocks.NewMockProductLister(t)
-		mockLister.On("GetProductByCode", "PROD001").Return(sampleProduct, nil)
+		mockLister.EXPECT().GetProductByCode(mock.Anything, "PROD001").Return(sampleProduct, nil)
 
 		rr := performProductDetailRequest(t, mockLister, "PROD001")
 
@@ -247,12 +249,12 @@ func TestCatalogHandler_HandleGetByCode(t *testing.T) {
 
 	t.Run("returns 404 when product is not found", func(t *testing.T) {
 		mockLister := mocks.NewMockProductLister(t)
-		mockLister.On("GetProductByCode", "UNKNOWN").Return(models.Product{}, models.ErrProductNotFound)
+		mockLister.EXPECT().GetProductByCode(mock.Anything, "UNKNOWN").Return(models.Product{}, models.ErrProductNotFound)
 
 		rr := performProductDetailRequest(t, mockLister, "UNKNOWN")
 
 		assert.Equal(t, http.StatusNotFound, rr.Code)
-		assertErrorJSON(t, rr, "product not found")
+		testutil.AssertErrorJSON(t, rr, "product not found")
 	})
 
 	t.Run("returns 400 when product code is empty", func(t *testing.T) {
@@ -261,17 +263,17 @@ func TestCatalogHandler_HandleGetByCode(t *testing.T) {
 		rr := performProductDetailRequest(t, mockLister, "")
 
 		assert.Equal(t, http.StatusBadRequest, rr.Code)
-		assertErrorJSON(t, rr, "product code is required")
+		testutil.AssertErrorJSON(t, rr, "product code is required")
 	})
 
 	t.Run("returns 500 when product lister fails", func(t *testing.T) {
 		mockLister := mocks.NewMockProductLister(t)
-		mockLister.On("GetProductByCode", "PROD001").Return(models.Product{}, errors.New("database unavailable"))
+		mockLister.EXPECT().GetProductByCode(mock.Anything, "PROD001").Return(models.Product{}, errors.New("database unavailable"))
 
 		rr := performProductDetailRequest(t, mockLister, "PROD001")
 
 		assert.Equal(t, http.StatusInternalServerError, rr.Code)
-		assertErrorJSON(t, rr, "internal server error")
+		testutil.AssertErrorJSON(t, rr, "internal server error")
 	})
 }
 
@@ -288,12 +290,4 @@ func performProductDetailRequest(t *testing.T, lister ProductLister, code string
 	handler.HandleGetByCode(rr, req)
 
 	return rr
-}
-
-func assertErrorJSON(t *testing.T, rr *httptest.ResponseRecorder, message string) {
-	t.Helper()
-
-	expected, err := json.Marshal(map[string]string{"error": message})
-	require.NoError(t, err)
-	assert.JSONEq(t, string(expected), rr.Body.String())
 }

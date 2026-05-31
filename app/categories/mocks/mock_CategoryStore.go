@@ -5,6 +5,8 @@
 package mocks
 
 import (
+	"context"
+
 	"github.com/mytheresa/go-hiring-challenge/models"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -37,16 +39,16 @@ func (_m *MockCategoryStore) EXPECT() *MockCategoryStore_Expecter {
 }
 
 // CreateCategory provides a mock function for the type MockCategoryStore
-func (_mock *MockCategoryStore) CreateCategory(category models.ProductCategory) error {
-	ret := _mock.Called(category)
+func (_mock *MockCategoryStore) CreateCategory(ctx context.Context, category models.ProductCategory) error {
+	ret := _mock.Called(ctx, category)
 
 	if len(ret) == 0 {
 		panic("no return value specified for CreateCategory")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(models.ProductCategory) error); ok {
-		r0 = returnFunc(category)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, models.ProductCategory) error); ok {
+		r0 = returnFunc(ctx, category)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -59,19 +61,25 @@ type MockCategoryStore_CreateCategory_Call struct {
 }
 
 // CreateCategory is a helper method to define mock.On call
+//   - ctx context.Context
 //   - category models.ProductCategory
-func (_e *MockCategoryStore_Expecter) CreateCategory(category interface{}) *MockCategoryStore_CreateCategory_Call {
-	return &MockCategoryStore_CreateCategory_Call{Call: _e.mock.On("CreateCategory", category)}
+func (_e *MockCategoryStore_Expecter) CreateCategory(ctx interface{}, category interface{}) *MockCategoryStore_CreateCategory_Call {
+	return &MockCategoryStore_CreateCategory_Call{Call: _e.mock.On("CreateCategory", ctx, category)}
 }
 
-func (_c *MockCategoryStore_CreateCategory_Call) Run(run func(category models.ProductCategory)) *MockCategoryStore_CreateCategory_Call {
+func (_c *MockCategoryStore_CreateCategory_Call) Run(run func(ctx context.Context, category models.ProductCategory)) *MockCategoryStore_CreateCategory_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 models.ProductCategory
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(models.ProductCategory)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 models.ProductCategory
+		if args[1] != nil {
+			arg1 = args[1].(models.ProductCategory)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -82,14 +90,14 @@ func (_c *MockCategoryStore_CreateCategory_Call) Return(err error) *MockCategory
 	return _c
 }
 
-func (_c *MockCategoryStore_CreateCategory_Call) RunAndReturn(run func(category models.ProductCategory) error) *MockCategoryStore_CreateCategory_Call {
+func (_c *MockCategoryStore_CreateCategory_Call) RunAndReturn(run func(ctx context.Context, category models.ProductCategory) error) *MockCategoryStore_CreateCategory_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetAllCategories provides a mock function for the type MockCategoryStore
-func (_mock *MockCategoryStore) GetAllCategories() ([]models.ProductCategory, error) {
-	ret := _mock.Called()
+func (_mock *MockCategoryStore) GetAllCategories(ctx context.Context) ([]models.ProductCategory, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetAllCategories")
@@ -97,18 +105,18 @@ func (_mock *MockCategoryStore) GetAllCategories() ([]models.ProductCategory, er
 
 	var r0 []models.ProductCategory
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func() ([]models.ProductCategory, error)); ok {
-		return returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]models.ProductCategory, error)); ok {
+		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func() []models.ProductCategory); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []models.ProductCategory); ok {
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]models.ProductCategory)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func() error); ok {
-		r1 = returnFunc()
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -121,13 +129,20 @@ type MockCategoryStore_GetAllCategories_Call struct {
 }
 
 // GetAllCategories is a helper method to define mock.On call
-func (_e *MockCategoryStore_Expecter) GetAllCategories() *MockCategoryStore_GetAllCategories_Call {
-	return &MockCategoryStore_GetAllCategories_Call{Call: _e.mock.On("GetAllCategories")}
+//   - ctx context.Context
+func (_e *MockCategoryStore_Expecter) GetAllCategories(ctx interface{}) *MockCategoryStore_GetAllCategories_Call {
+	return &MockCategoryStore_GetAllCategories_Call{Call: _e.mock.On("GetAllCategories", ctx)}
 }
 
-func (_c *MockCategoryStore_GetAllCategories_Call) Run(run func()) *MockCategoryStore_GetAllCategories_Call {
+func (_c *MockCategoryStore_GetAllCategories_Call) Run(run func(ctx context.Context)) *MockCategoryStore_GetAllCategories_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
@@ -137,7 +152,7 @@ func (_c *MockCategoryStore_GetAllCategories_Call) Return(categorys []models.Pro
 	return _c
 }
 
-func (_c *MockCategoryStore_GetAllCategories_Call) RunAndReturn(run func() ([]models.ProductCategory, error)) *MockCategoryStore_GetAllCategories_Call {
+func (_c *MockCategoryStore_GetAllCategories_Call) RunAndReturn(run func(ctx context.Context) ([]models.ProductCategory, error)) *MockCategoryStore_GetAllCategories_Call {
 	_c.Call.Return(run)
 	return _c
 }
