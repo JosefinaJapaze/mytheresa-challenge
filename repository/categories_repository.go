@@ -1,8 +1,9 @@
-package models
+package repository
 
 import (
 	"errors"
 
+	"github.com/mytheresa/go-hiring-challenge/models"
 	"gorm.io/gorm"
 )
 
@@ -16,18 +17,18 @@ func NewCategoriesRepository(db *gorm.DB) *CategoriesRepository {
 	}
 }
 
-func (r *CategoriesRepository) GetAllCategories() ([]Category, error) {
-	var categories []Category
+func (r *CategoriesRepository) GetAllCategories() ([]models.Category, error) {
+	var categories []models.Category
 	if err := r.db.Order("code").Find(&categories).Error; err != nil {
 		return nil, err
 	}
 	return categories, nil
 }
 
-func (r *CategoriesRepository) CreateCategory(category Category) error {
+func (r *CategoriesRepository) CreateCategory(category models.Category) error {
 	if err := r.db.Create(&category).Error; err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			return ErrCategoryAlreadyExists
+			return models.ErrCategoryAlreadyExists
 		}
 		return err
 	}

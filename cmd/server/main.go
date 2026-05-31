@@ -13,7 +13,7 @@ import (
 	"github.com/mytheresa/go-hiring-challenge/app/catalog"
 	"github.com/mytheresa/go-hiring-challenge/app/categories"
 	"github.com/mytheresa/go-hiring-challenge/app/database"
-	"github.com/mytheresa/go-hiring-challenge/models"
+	"github.com/mytheresa/go-hiring-challenge/repository"
 )
 
 func main() {
@@ -36,9 +36,9 @@ func main() {
 	defer close()
 
 	// Initialize handlers
-	prodRepo := models.NewProductsRepository(db)
+	prodRepo := repository.NewProductsRepository(db)
 	cat := catalog.NewCatalogHandler(prodRepo)
-	catRepo := models.NewCategoriesRepository(db)
+	catRepo := repository.NewCategoriesRepository(db)
 	cate := categories.NewCategoriesHandler(catRepo)
 
 	// Set up routing
